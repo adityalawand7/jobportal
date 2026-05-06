@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Job</title>
+</head>
+<body>
+    <h1>Create Job</h1>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div>
+            <label>Title:</label>
+            <input type="text" name="title">
+        </div>
+
+        <br>
+
+        <div>
+            <label>Description:</label>
+            <textarea name="description"></textarea>
+        </div>
+
+        <br>
+
+        <button type="submit">Create Job</button>
+    </form>
+
+    <br>
+
+    <a href="/jobs/page/">Back to jobs</a>
+</body>
+</html>

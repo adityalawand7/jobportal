@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+</head>
+<body>
+    <h1>Login</h1>
+
+    {% if error %}
+        <p style="color: red;">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div>
+            <label>Username:</label>
+            <input type="text" name="username">
+        </div>
+
+        <br>
+
+        <div>
+            <label>Password:</label>
+            <input type="password" name="password">
+        </div>
+
+        <br>
+
+        <button type="submit">Login</button>
+    </form>
+
+    <br>
+
+    <a href="/jobs/page/">Back to jobs</a>
+</body>
+</html>

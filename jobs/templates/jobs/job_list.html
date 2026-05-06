@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Job Portal</title>
+</head>
+<body>
+    <h1>{{ page_title }}</h1>
+
+    <a href="/jobs/page/create/">
+        <button>Post a Job</button>
+    </a>
+
+<br><br>
+
+    {% for job in jobs %}
+        <div style="margin-bottom: 20px;">
+            <h3>
+                <a href="/jobs/page/{{ job.id }}/">
+                    {{ job.title }}
+                </a>
+            </h3>
+            <p>{{ job.description }}</p>
+            <small>Posted by: {{ job.created_by.username }}</small>
+        </div>
+        <hr>
+    {% empty %}
+        <p>No jobs available.</p>
+    {% endfor %}
+</body>
+</html>

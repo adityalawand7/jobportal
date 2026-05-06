@@ -24,5 +24,6 @@ def redirect_to_jobs(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('jobs/', include('jobs.urls')),
-    path('',redirect_to_jobs)
+    path('',redirect_to_jobs),
+    path('users/', include('users.urls')),
 ]

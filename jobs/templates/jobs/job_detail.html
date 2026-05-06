@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ job.title }}</title>
+</head>
+<body>
+    <h1>{{ job.title }}</h1>
+
+    <p>{{ job.description }}</p>
+
+    <p>
+        <strong>Posted by:</strong>
+        {{ job.created_by.username }}
+    </p>
+
+    <br>
+
+    <a href="/jobs/page/">Back to all jobs</a>
+</body>
+</html>
