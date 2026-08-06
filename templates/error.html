@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}
+Error {{ status_code }}
+{% endblock %}
+
+{% block content %}
+
+<h1>Error {{ status_code }}</h1>
+
+<p>{{ message }}</p>
+
+<br>
+
+{% if request.user.is_authenticated %}
+
+    {% if request.user.profile.role == "employer" %}
+
+        <a href="/jobs/page/my/{{ request.user.id }}/">
+            Go Back
+        </a>
+
+    {% else %}
+
+        <a href="/jobs/page/">
+            Go Back
+        </a>
+
+    {% endif %}
+
+{% else %}
+
+    <a href="/jobs/page/">
+        Go Back
+    </a>
+
+{% endif %}
+
+{% endblock %}

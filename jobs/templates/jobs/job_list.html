@@ -1,30 +1,95 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Job Portal</title>
-</head>
-<body>
-    <h1>{{ page_title }}</h1>
+{% extends "base.html" %}
 
+{% block title %}
+{{ page_title }}
+{% endblock %}
+
+{% block content %}
+
+<h1>{{ page_title }}</h1>
+
+{% if show_post_job %}
     <a href="/jobs/page/create/">
         <button>Post a Job</button>
     </a>
+    <br><br>
+{% endif %}
 
-<br><br>
+<form method="GET" class="search-filter-form">
+    <div class="search-bar">
+        <input
+            type="text"
+            name="search"
+            placeholder="Search jobs by title or description..."
+            value="{{ search }}"
+        >
+        <button type="submit">Search</button>
+    </div>
 
-    {% for job in jobs %}
-        <div style="margin-bottom: 20px;">
-            <h3>
-                <a href="/jobs/page/{{ job.id }}/">
-                    {{ job.title }}
-                </a>
-            </h3>
-            <p>{{ job.description }}</p>
-            <small>Posted by: {{ job.created_by.username }}</small>
-        </div>
-        <hr>
-    {% empty %}
-        <p>No jobs available.</p>
-    {% endfor %}
-</body>
-</html>
+    <div class="filter-row">
+        <select name="employment_type">
+            <option value="">All Employment Types</option>
+            <option value="full-time" {% if employment_type == "full-time" %}selected{% endif %}>Full Time</option>
+            <option value="part-time" {% if employment_type == "part-time" %}selected{% endif %}>Part Time</option>
+            <option value="internship" {% if employment_type == "internship" %}selected{% endif %}>Internship</option>
+        </select>
+
+        <input
+            type="text"
+            name="location"
+            placeholder="Filter by location..."
+            value="{{ location }}"
+        >
+
+        <button type="submit">Apply Filters</button>
+    </div>
+</form>
+
+{% for job in jobs %}
+
+    <h3 class="job-title">
+        <a href="/jobs/page/{{ job.id }}/">
+            {{ job.title }}
+        </a>
+    </h3>
+
+    <p class="job-description">
+        {{ job.description }}
+    </p>
+
+    <div class="job-meta">
+        <span>🏢 {{ job.created_by.profile.company_name|default:"-" }}</span>
+        <span>📍 {{ job.location|default:"-" }}</span>
+        <span>💼 {{ job.get_employment_type_display|default:"-" }}</span>
+        <span>🕒 {{ job.created_at|date:"d M Y" }}</span>
+    </div>
+
+    <hr>
+
+{% empty %}
+
+    <p>No jobs found matching your criteria.</p>
+
+{% endfor %}
+
+{% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&search={{ search }}&employment_type={{ employment_type }}&location={{ location }}" class="page-link">← Previous</a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+                <span class="page-link current">{{ num }}</span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <a href="?page={{ num }}&search={{ search }}&employment_type={{ employment_type }}&location={{ location }}" class="page-link">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&search={{ search }}&employment_type={{ employment_type }}&location={{ location }}" class="page-link">Next →</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% endblock %}

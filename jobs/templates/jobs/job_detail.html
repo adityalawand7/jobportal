@@ -1,20 +1,146 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{{ job.title }}</title>
-</head>
-<body>
-    <h1>{{ job.title }}</h1>
+{% extends "base.html" %}
 
-    <p>{{ job.description }}</p>
+{% block title %}
+{{ job.title }}
+{% endblock %}
 
-    <p>
-        <strong>Posted by:</strong>
-        {{ job.created_by.username }}
-    </p>
+{% block content %}
 
-    <br>
+<h1>{{ job.title }}</h1>
 
-    <a href="/jobs/page/">Back to all jobs</a>
-</body>
-</html>
+<p>
+    <strong>Company:</strong>
+    {{ job.created_by.profile.company_name|default:"-" }}
+</p>
+
+<p>
+    <strong>Posted by:</strong>
+    {{ job.created_by.username }}
+</p>
+
+<p>
+    <strong>Location:</strong>
+    {{ job.location|default:"-" }}
+</p>
+
+<p>
+    <strong>Employment Type:</strong>
+    {{ job.get_employment_type_display|default:"-" }}
+</p>
+
+<p>
+    <strong>Date Posted:</strong>
+    {{ job.created_at|date:"d M Y" }}
+</p>
+
+<p>{{ job.description }}</p>
+
+
+<br>
+
+<div class="button-group">
+
+    {% if request.user.is_authenticated and request.user.profile.role == "employee" %}
+
+        {% if has_applied %}
+            <button disabled style="background-color: #16a34a; cursor: default;">Applied ✓</button>
+        {% else %}
+            <form method="POST" action="/jobs/page/{{ job.id }}/apply/" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit">Apply Now</button>
+            </form>
+        {% endif %}
+
+    {% endif %}
+
+    {% if request.user.is_authenticated and request.user == job.created_by %}
+
+        <a href="/jobs/page/{{ job.id }}/edit/">
+            <button>Edit Job</button>
+        </a>
+
+    {% endif %}
+
+    {% if request.user.is_authenticated and request.user.profile.role == "employer" %}
+
+        <a
+            href="/jobs/page/my/{{ request.user.id }}/"
+            class="button-link"
+        >
+            Back to My Jobs
+        </a>
+
+    {% else %}
+
+        <a
+            href="/jobs/page/"
+            class="button-link"
+        >
+            Back to Available Jobs
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% if applications %}
+    <br><hr><br>
+    <h2>Applications ({{ applications.count }})</h2>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+        <thead>
+            <tr style="border-bottom: 2px solid #e5e7eb; text-align: left;">
+                <th style="padding: 10px;">Applicant</th>
+                <th style="padding: 10px;">Location</th>
+                <th style="padding: 10px;">Resume</th>
+                <th style="padding: 10px;">Status</th>
+                <th style="padding: 10px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in applications %}
+                <tr style="border-bottom: 1px solid #e5e7eb;">
+                    <td style="padding: 10px;">
+                        <strong>{{ app.applicant.username }}</strong><br>
+                        <span style="font-size: 12px; color: #6b7280;">{{ app.applicant.email }}</span>
+                    </td>
+                    <td style="padding: 10px;">{{ app.applicant.profile.location|default:"-" }}</td>
+                    <td style="padding: 10px;">
+                        {% if app.applicant.profile.resume %}
+                            <a href="{{ app.applicant.profile.resume.url }}" target="_blank" style="color: #2563eb; text-decoration: none;">📄 View Resume</a>
+                        {% else %}
+                            <span style="color: #6b7280; font-size: 13px;">No resume</span>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 10px;">
+                        <span style="
+                            display: inline-block;
+                            padding: 4px 8px;
+                            border-radius: 4px;
+                            font-size: 12px;
+                            font-weight: bold;
+                            text-transform: uppercase;
+                            {% if app.status == 'shortlisted' %}background-color: #d1fae5; color: #065f46;
+                            {% elif app.status == 'rejected' %}background-color: #fee2e2; color: #991b1b;
+                            {% else %}background-color: #e0f2fe; color: #0369a1;{% endif %}
+                        ">
+                            {{ app.status }}
+                        </span>
+                    </td>
+                    <td style="padding: 10px;">
+                        <form method="POST" action="/jobs/page/applications/{{ app.id }}/status/" style="display: inline-flex; gap: 5px;">
+                            {% csrf_token %}
+                            <select name="status" style="width: auto; padding: 5px; font-size: 13px;">
+                                <option value="applied" {% if app.status == "applied" %}selected{% endif %}>Applied</option>
+                                <option value="shortlisted" {% if app.status == "shortlisted" %}selected{% endif %}>Shortlist</option>
+                                <option value="rejected" {% if app.status == "rejected" %}selected{% endif %}>Reject</option>
+                            </select>
+                            <button type="submit" style="padding: 5px 10px; font-size: 13px;">Update</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+
+{% endblock %}

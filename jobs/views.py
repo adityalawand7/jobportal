@@ -1,17 +1,38 @@
 from django.http import JsonResponse, HttpResponse
+from django.core.paginator import Paginator
+from django.db.models import Q
 from .models import Job, Application
 from users.models import Profile
 import json
 from django.contrib.auth.models import User
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render, redirect
+from django.contrib import messages
+from .emails import send_application_received_email, send_status_update_email
 
 # Create your views here.
 def job_list(request):
-    jobs = Job.objects.all()
+    search = request.GET.get('search', '')
+    employment_type = request.GET.get('employment_type', '')
+    location = request.GET.get('location', '')
+
+    jobs = Job.objects.all().order_by('-created_at')
+
+    if search:
+        jobs = jobs.filter(Q(title__icontains=search) | Q(description__icontains=search))
+    
+    if employment_type:
+        jobs = jobs.filter(employment_type=employment_type)
+    
+    if location:
+        jobs = jobs.filter(location__icontains=location)
+    
+    paginator = Paginator(jobs, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
 
     data = []
-    for job in jobs:
+    for job in page_obj:
         data.append({
             "id": job.id,
             "title": job.title,
@@ -19,7 +40,14 @@ def job_list(request):
             "created_by": job.created_by.username
         })
     
-    return JsonResponse(data, safe=False)
+    return JsonResponse({
+        "results": data,
+        "count": paginator.count,
+        "num_pages": paginator.num_pages,
+        "current_page": page_obj.number,
+        "has_next": page_obj.has_next(),
+        "has_previous": page_obj.has_previous(),
+    }, safe=False)
 
 @csrf_exempt
 def create_job(request):
@@ -219,6 +247,8 @@ def apply_to_job(request):
         applicant=applicant
     )
 
+    send_application_received_email(job, applicant)
+
     return JsonResponse({
         "message": "Application submitted successfully",
         "application_id": application.id
@@ -324,6 +354,8 @@ def update_application_status(request, application_id):
     application.status = status
     application.save()
 
+    send_status_update_email(application)
+
     return JsonResponse({
         "message": "Application status updated successfully",
         "application_id": application.id,
@@ -331,53 +363,151 @@ def update_application_status(request, application_id):
     })
 
 def job_list_page(request):
-    jobs = Job.objects.all()
+    search = request.GET.get('search', '')
+    employment_type = request.GET.get('employment_type', '')
+    location = request.GET.get('location', '')
+
+    jobs = Job.objects.all().order_by('-created_at')
+
+    if search:
+        jobs = jobs.filter(Q(title__icontains=search) | Q(description__icontains=search))
+    
+    if employment_type:
+        jobs = jobs.filter(employment_type=employment_type)
+    
+    if location:
+        jobs = jobs.filter(location__icontains=location)
+    
+    paginator = Paginator(jobs, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+
+    show_post_job = False
+
+    if request.user.is_authenticated:
+        profile = Profile.objects.get(user=request.user)
+        if profile.role == "employer":
+            show_post_job = True
 
     return render(
         request,
         "jobs/job_list.html",
         {
-            "jobs": jobs,
-            "page_title": "Available Jobs"
+            "jobs": page_obj,
+            "page_obj": page_obj,
+            "search": search,
+            "employment_type": employment_type,
+            "location": location,
+            "page_title": "Available Jobs",
+            "show_post_job": show_post_job
         }
     )
-
 def job_detail_page(request, job_id):
     try:
         job = Job.objects.get(id=job_id)
     except Job.DoesNotExist:
-        return JsonResponse(
-            {"error": "Job not found"},
-            status=404
+        return render_error_page(
+            request,
+            "Job not found",
+            404
         )
+
+    has_applied = False
+    applications = None
+    if request.user.is_authenticated:
+        if request.user == job.created_by:
+            applications = job.applications.all()
+        else:
+            has_applied = Application.objects.filter(
+                job=job, applicant=request.user
+            ).exists()
 
     return render(
         request,
         "jobs/job_detail.html",
-        {"job": job}
+        {
+            "job": job,
+            "has_applied": has_applied,
+            "applications": applications
+        }
     )
 
+def update_application_status_page(request, application_id):
+    if not request.user.is_authenticated:
+        return redirect("/users/login/page/")
+
+    try:
+        application = Application.objects.get(id=application_id)
+    except Application.DoesNotExist:
+        return render_error_page(request, "Application not found", 404)
+
+    if application.job.created_by != request.user:
+        return render_error_page(request, "You are not allowed to update this application", 403)
+
+    if request.method == "POST":
+        new_status = request.POST.get("status")
+        if new_status in ["applied", "shortlisted", "rejected"]:
+            application.status = new_status
+            application.save()
+            send_status_update_email(application)
+            messages.success(request, f"Application status updated to {new_status.upper()}!")
+        else:
+            messages.error(request, "Invalid status choice")
+
+    return redirect(f"/jobs/page/{application.job.id}/")
+
 def my_jobs_page(request, user_id):
+
+    if not request.user.is_authenticated:
+        return redirect("/users/login/page/")
+
+    if request.user.id != user_id:
+        return render_error_page(
+            request,
+            "You are not allowed to view these jobs",
+            403
+        )
+
     jobs = Job.objects.filter(created_by_id=user_id)
+
+    show_post_job = False
+
+    profile = Profile.objects.get(user=request.user)
+
+    if profile.role == "employer":
+        show_post_job = True
 
     return render(
         request,
         "jobs/job_list.html",
         {
             "jobs": jobs,
-            "page_title": "My Posted Jobs"
+            "page_title": "My Posted Jobs",
+            "show_post_job": show_post_job
         }
     )
 
 def create_job_page(request):
+    
     if not request.user.is_authenticated:
         return redirect("/users/login/page/")
+
+    profile = Profile.objects.get(user=request.user)
+
+    if profile.role != "employer":
+        return render_error_page(
+            request,
+            "Only employers can create jobs",
+            403
+        )
 
     if request.method == "GET":
         return render(request, "jobs/create_job.html")
 
     title = request.POST.get("title")
     description = request.POST.get("description")
+    location = request.POST.get("location")
+    employment_type = request.POST.get("employment_type")
 
     if not title:
         return render(
@@ -389,7 +519,102 @@ def create_job_page(request):
     job = Job.objects.create(
         title=title,
         description=description,
+        location=location,
+        employment_type=employment_type,
         created_by=request.user
     )
 
+    messages.success(request, "Job created successfully")
+
     return redirect(f"/jobs/page/my/{request.user.id}/")
+
+def edit_job_page(request, job_id):
+
+    if not request.user.is_authenticated:
+        return redirect("/users/login/page/")
+
+    try:
+        job = Job.objects.get(id=job_id)
+
+    except Job.DoesNotExist:
+        return render_error_page(
+            request,
+            "Job not found",
+            404
+        )
+
+    if request.user != job.created_by:
+            return render_error_page(
+            request,
+            "Job not found",
+            404
+        )
+
+    if request.method == "GET":
+        return render(
+            request,
+            "jobs/edit_job.html",
+            {"job": job}
+        )
+
+    title = request.POST.get("title")
+    description = request.POST.get("description")
+    location = request.POST.get("location")
+    employment_type = request.POST.get("employment_type")
+
+    if not title:
+        return render(
+            request,
+            "jobs/edit_job.html",
+            {
+                "job": job,
+                "error": "Title is required"
+            }
+        )
+
+    job.title = title
+    job.description = description
+    job.location = location
+    job.employment_type = employment_type
+    job.save()
+    messages.success(request, "Job updated successfully")
+    return redirect(f"/jobs/page/{job.id}/")
+
+def apply_to_job_page(request, job_id):
+    if not request.user.is_authenticated:
+        return redirect("/users/login/page/")
+
+    try:
+        job = Job.objects.get(id=job_id)
+    except Job.DoesNotExist:
+        return render_error_page(request, "Job not found", 404)
+
+    profile = Profile.objects.get(user=request.user)
+
+    if profile.role != "employee":
+        return render_error_page(
+            request, "Only employees can apply to jobs", 403
+        )
+
+    if Application.objects.filter(job=job, applicant=request.user).exists():
+        messages.error(request, "You have already applied to this job")
+        return redirect(f"/jobs/page/{job.id}/")
+
+    Application.objects.create(job=job, applicant=request.user)
+
+    send_application_received_email(job, request.user)
+
+    messages.success(request, f"Successfully applied to {job.title}!")
+    return redirect(f"/jobs/page/{job.id}/")
+
+def render_error_page(request, message, status_code):
+
+    return render(
+        request,
+        "error.html",
+        {
+            "message": message,
+            "status_code": status_code
+        },
+        status=status_code
+    )

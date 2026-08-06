@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}
+Edit Job
+{% endblock %}
+
+{% block content %}
+
+<h1>Edit Job</h1>
+
+{% if error %}
+    <p class="error-text">{{ error }}</p>
+{% endif %}
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div>
+        <label>Title:</label>
+        <input
+            type="text"
+            name="title"
+            value="{{ job.title }}"
+        >
+    </div>
+
+    <br>
+
+    <div>
+        <label>Description:</label>
+
+        <textarea name="description">{{ job.description }}</textarea>
+    </div>
+
+    <br>
+
+    <div>
+        <label>Location:</label>
+        <input
+            type="text"
+            name="location"
+            value="{{ job.location }}"
+        >
+    </div>
+
+    <div>
+        <label>Employment Type:</label>
+        <select name="employment_type">
+            <option value="">Select type</option>
+            <option value="full-time" {% if job.employment_type == "full-time" %}selected{% endif %}>
+                Full Time
+            </option>
+            <option value="part-time" {% if job.employment_type == "part-time" %}selected{% endif %}>
+                Part Time
+            </option>
+            <option value="internship" {% if job.employment_type == "internship" %}selected{% endif %}>
+                Internship
+            </option>
+        </select>
+    </div>
+
+    <div class="button-group">
+
+        <button type="submit">
+            Update Job
+        </button>
+
+        <a
+            href="/jobs/page/{{ job.id }}/"
+            class="button-link"
+        >
+            Cancel
+        </a>
+
+    </div>
+</form>
+
+{% endblock %}

@@ -1,0 +1,70 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Job Portal{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+    <div class="navbar">
+
+        {% if request.user.is_authenticated %}
+
+            {% if request.user.profile.role == "employer" %}
+
+                <a href="/jobs/page/my/{{ request.user.id }}/">
+                    My Jobs
+                </a>
+
+            {% else %}
+
+                <a href="/jobs/page/">
+                    Available Jobs
+                </a>
+
+            {% endif %}
+
+            | Logged in as {{ request.user.username }}
+
+            | <a href="/users/profile/">Profile</a>
+
+            | <a href="/users/logout/">Logout</a>
+
+        {% else %}
+
+            <a href="/jobs/page/">Available Jobs</a>
+
+            | <a href="/users/login/page/">Login</a>
+
+        {% endif %}
+
+    </div>
+
+    <div class="content">
+        {% if messages %}
+            <div class="modal-overlay">
+                {% for message in messages %}
+                    <div class="success-modal">
+                        <div class="success-icon">✓</div>
+
+                        <h2>Success</h2>
+
+                        <p>{{ message }}</p>
+
+                        <button onclick="this.closest('.modal-overlay').style.display='none'">
+                            OK
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}
+        {% endblock %}
+    </div>
+
+</body>
+</html>

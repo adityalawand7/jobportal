@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}
+My Profile
+{% endblock %}
+
+{% block content %}
+
+<h1>My Profile</h1>
+
+<p><strong>Username:</strong> {{ request.user.username }}</p>
+<p><strong>Role:</strong> {{ profile.role }}</p>
+<p><strong>Phone:</strong> {{ profile.phone_number|default:"-" }}</p>
+<p><strong>Location:</strong> {{ profile.location|default:"-" }}</p>
+<p><strong>Bio:</strong> {{ profile.bio|default:"-" }}</p>
+
+{% if profile.role == "employee" %}
+    <p><strong>Date of Birth:</strong> {{ profile.date_of_birth|default:"-" }}</p>
+    <p>
+        <strong>Resume:</strong>
+        {% if profile.resume %}
+            <a href="{{ profile.resume.url }}">Download Resume</a>
+        {% else %}
+            Not uploaded
+        {% endif %}
+    </p>
+{% endif %}
+
+{% if profile.role == "employer" %}
+    <p><strong>Company:</strong> {{ profile.company_name|default:"-" }}</p>
+    <p><strong>Designation:</strong> {{ profile.designation|default:"-" }}</p>
+{% endif %}
+
+<br>
+
+<a href="/users/profile/edit/" class="button-link">
+    Edit Profile
+</a>
+
+{% endblock %}

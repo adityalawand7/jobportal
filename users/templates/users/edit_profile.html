@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}
+Edit Profile
+{% endblock %}
+
+{% block content %}
+
+<h1>Edit Profile</h1>
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <div>
+        <label>Phone Number:</label>
+        <input
+            type="text"
+            name="phone_number"
+            value="{{ profile.phone_number }}"
+        >
+    </div>
+
+    <div>
+        <label>Location:</label>
+        <input
+            type="text"
+            name="location"
+            value="{{ profile.location }}"
+        >
+    </div>
+
+    <div>
+        <label>Bio:</label>
+        <textarea name="bio">{{ profile.bio }}</textarea>
+    </div>
+
+    {% if profile.role == "employee" %}
+        <div>
+            <label>Date of Birth:</label>
+            <input
+                type="date"
+                name="date_of_birth"
+                value="{{ profile.date_of_birth|date:'Y-m-d' }}"
+            >
+        </div>
+        <div>
+            <label>Resume (PDF):</label>
+            <input
+                type="file"
+                name="resume"
+                accept=".pdf,.doc,.docx"
+            >
+            {% if profile.resume %}
+                <p style="margin-top: 8px; font-size: 13px; color: #6b7280;">
+                    Current: <a href="{{ profile.resume.url }}">{{ profile.resume.name }}</a>
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if profile.role == "employer" %}
+        <div>
+            <label>Company Name:</label>
+            <input
+                type="text"
+                name="company_name"
+                value="{{ profile.company_name }}"
+            >
+        </div>
+
+        <div>
+            <label>Designation:</label>
+            <input
+                type="text"
+                name="designation"
+                value="{{ profile.designation }}"
+            >
+        </div>
+    {% endif %}
+
+    <div class="button-group">
+        <button type="submit">Save Profile</button>
+
+        <a href="/users/profile/" class="button-link">
+            Cancel
+        </a>
+    </div>
+
+</form>
+
+{% endblock %}
